@@ -11,7 +11,7 @@ switch ($method) {
         if (isset($_GET['id'])){
             $id = (int) ($_GET['id'] ?? 0);
 
-            $stmt = mysqli_prepare($koneksi, "SELECT m.id, m.nama, m.nim, j.nama_jurusan as jurusan FROM mahasiswa m LEFT JOIN jurusan j ON m.jurusan_id = j.id WHERE m.id = ?");
+            $stmt = mysqli_prepare($koneksi, "SELECT m.id, m.nama, m.nim, m.jurusan_id, j.nama_jurusan as jurusan FROM mahasiswa m LEFT JOIN jurusan j ON m.jurusan_id = j.id WHERE m.id = ?");
 
             mysqli_stmt_bind_param($stmt, "i", $id);
             mysqli_stmt_execute($stmt);
@@ -34,7 +34,7 @@ switch ($method) {
             $search = $_GET['search'] ?? "";
             $term = "%$search%";
 
-            $stmt = mysqli_prepare($koneksi, "SELECT m.id, m.nama, m.nim, j.nama_jurusan AS jurusan FROM mahasiswa m LEFT JOIN jurusan j on m.jurusan_id = j.id WHERE m.nama LIKE ? OR m.nim LIKE ? ORDER BY m.id DESC");   
+            $stmt = mysqli_prepare($koneksi, "SELECT m.id, m.nama, m.nim, m.jurusan_id, j.nama_jurusan AS jurusan FROM mahasiswa m LEFT JOIN jurusan j on m.jurusan_id = j.id WHERE m.nama LIKE ? OR m.nim LIKE ? ORDER BY m.id DESC");   
             mysqli_stmt_bind_param($stmt, "ss", $term, $term);
             mysqli_stmt_execute($stmt);
             $r = mysqli_stmt_get_result($stmt);
@@ -43,9 +43,8 @@ switch ($method) {
                 sendResponse(false, "Query gagal: " . mysqli_error($koneksi), null, 500);
             }
 
-            $data = mysqli_fetch_assoc($r);
-
-            while ($row = mysqli_fetch_assoc($r)){
+            $data = [];
+            while ($row = mysqli_fetch_assoc($r)) {
                 $data[] = $row;
             }
 
@@ -66,7 +65,7 @@ switch ($method) {
             
             $offset = ($page - 1) * $limit;
 
-            $q = "SELECT m.id, m.nama, m.nim, j.nama_jurusan AS jurusan FROM mahasiswa m LEFT JOIN jurusan j on m.jurusan_id = j.id ORDER BY m.id DESC LIMIT $limit OFFSET $offset";
+            $q = "SELECT m.id, m.nama, m.nim, m.jurusan_id, j.nama_jurusan AS jurusan FROM mahasiswa m LEFT JOIN jurusan j on m.jurusan_id = j.id ORDER BY m.id DESC LIMIT $limit OFFSET $offset";
             $r = mysqli_query($koneksi, $q);
 
             if(!$r) {
@@ -83,7 +82,7 @@ switch ($method) {
         }
 
 
-        $q = "SELECT m.id, m.nama, m.nim, j.nama_jurusan AS jurusan FROM mahasiswa m LEFT JOIN jurusan j on m.jurusan_id = j.id ORDER BY m.id DESC";
+        $q = "SELECT m.id, m.nama, m.nim, m.jurusan_id, j.nama_jurusan AS jurusan FROM mahasiswa m LEFT JOIN jurusan j on m.jurusan_id = j.id ORDER BY m.id DESC";
         $r = mysqli_query($koneksi, $q);
 
         
@@ -150,8 +149,6 @@ switch ($method) {
         if (mysqli_num_rows($cekMahasiswa) == 0) {
             sendResponse(false, "mahasiswa tidak ditemukan", null, 404);
         }
-
-        echo "ada";
 
         $cek = mysqli_query($koneksi, "SELECT id FROM jurusan WHERE id = '$jurusan_id'");
         if (mysqli_num_rows($cek) == 0) {
